@@ -40,6 +40,8 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPost, setEditingPost] = useState(null);
+  const [viewingPost, setViewingPost] = useState(null);
+  const [selectedCategory, setSelectedCategory] = useState('All stories');
   const [form, setForm] = useState({ title: '', body: '' });
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -70,6 +72,11 @@ export default function App() {
   };
   const openEdit = (post) => {
     setEditingPost(post); setForm({ title: post.title, body: post.body }); setModalOpen(true);
+  };
+  const openArticle = (post) => setViewingPost(post);
+  const editArticle = (post) => {
+    setViewingPost(null);
+    openEdit(post);
   };
 
   // POST: Send a new post to JSONPlaceholder.
@@ -127,7 +134,12 @@ export default function App() {
     } catch (err) { setError(err.message || 'Delete request failed.'); }
   };
 
-  const filteredPosts = posts.filter(post => `${post.title} ${post.body}`.toLowerCase().includes(query.toLowerCase()));
+  const categories = ['All stories', ...new Set(posts.map(post => post.category || 'Community'))];
+  const filteredPosts = posts.filter(post =>
+    `${post.title} ${post.body}`.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (selectedCategory === 'All stories' || (post.category || 'Community') === selectedCategory)
+  );
+  const connectionStatus = loading ? 'Checking connection' : error ? 'Connection issue' : 'API connected';
   const closeModal = () => { if (!saving) setModalOpen(false); };
 
   return (
@@ -152,19 +164,31 @@ export default function App() {
             <div className="summary-icon"><Sparkles size={20}/></div>
             <span>Workspace overview</span>
             <strong>{posts.length} published posts</strong>
-            <div className="summary-status"><span className="live-dot"/> API connected</div>
+            <div className={`summary-status ${error ? 'offline' : ''}`}><span className="live-dot"/>{connectionStatus}</div>
           </aside>
         </section>
 
         <section className="method-panel" id="methods">
-          <div className="panel-heading"><div><span className="section-kicker">WORKSPACE ACTIVITY</span><h2>API methods</h2></div><span className="api-label"><span className="live-dot"/> Live connection</span></div>
+          <div className="panel-heading"><div><span className="section-kicker">WORKSPACE ACTIVITY</span><h2>API methods</h2></div><span className={`api-label ${error ? 'offline' : ''}`}><span className="live-dot"/>{connectionStatus}</span></div>
           <div className="method-grid">
             {[['GET','Read','Retrieve posts from the API.'],['POST','Create','Send a new post to the API.'],['PUT','Update','Edit an existing post.'],['DELETE','Remove','Delete a post by its ID.']].map(([method, action, description]) => <div className={`method-card ${activeMethod === method ? 'selected' : ''}`} key={method}><span className={`method-pill ${method.toLowerCase()}`}>{method}</span><div><strong>{action}</strong><p>{description}</p></div></div>)}
           </div>
         </section>
 
         <section className="posts-section" id="posts">
-          <div className="posts-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>Recent stories <span className="count">{posts.length}</span></h2></div><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your posts..." aria-label="Search posts"/></div></div>
+          <div className="posts-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>Recent stories <span className="count">{filteredPosts.length}</span></h2><p className="results-caption">Showing {filteredPosts.length} of {posts.length} stories</p></div><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your posts..." aria-label="Search posts"/></div></div>
+          <div className="category-filters" aria-label="Filter stories by category">
+            {categories.map(category => (
+              <button
+                className={`category-filter ${selectedCategory === category ? 'active' : ''}`}
+                key={category}
+                onClick={() => setSelectedCategory(category)}
+                aria-pressed={selectedCategory === category}
+              >
+                {category}
+              </button>
+            ))}
+          </div>
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
           {error && <div className="error-banner"><AlertCircle size={17}/>{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
           {loading ? (
@@ -186,7 +210,7 @@ export default function App() {
                     <div className="post-actions">
                       <button className="icon-btn edit" onClick={() => openEdit(post)} aria-label={`Edit ${post.title}`}><Pencil size={15}/></button>
                       <button className="icon-btn delete" onClick={() => deletePost(post)} aria-label={`Delete ${post.title}`}><Trash2 size={15}/></button>
-                      <button className="read-btn" onClick={() => openEdit(post)}>Read <ArrowRight size={14}/></button>
+                      <button className="read-btn" onClick={() => openArticle(post)}>Read story <ArrowRight size={14}/></button>
                     </div>
                   </div>
                 </article>
@@ -197,6 +221,23 @@ export default function App() {
         <footer><div className="footer-brand">post<span>hub</span></div><p>React publishing workspace · API connected</p><a href="https://jsonplaceholder.typicode.com/" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
       </main>
 
+      {viewingPost && (
+        <div className="modal-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) setViewingPost(null); }}>
+          <article className="article-modal" role="dialog" aria-modal="true" aria-labelledby="article-title">
+            <div className="article-toolbar">
+              <span className={`category-tag ${CATEGORY_COLORS[posts.indexOf(viewingPost) % CATEGORY_COLORS.length]}`}>{viewingPost.category || 'Community'}</span>
+              <button className="close-btn" onClick={() => setViewingPost(null)} aria-label="Close story"><X size={19}/></button>
+            </div>
+            <h2 id="article-title">{viewingPost.title}</h2>
+            <div className="article-meta"><Clock3 size={15}/>{viewingPost.readTime || 4} min read <span/> Post #{String(viewingPost.id).padStart(3, '0')}</div>
+            <p className="article-body">{viewingPost.body}</p>
+            <div className="article-actions">
+              <button className="secondary-btn" onClick={() => editArticle(viewingPost)}><Pencil size={15}/> Edit story</button>
+              <button className="primary-btn" onClick={() => setViewingPost(null)}>Done reading</button>
+            </div>
+          </article>
+        </div>
+      )}
       {modalOpen && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeModal(); }}><div className="modal"><div className="modal-head"><div><span className="section-kicker">{editingPost ? 'UPDATE STORY' : 'NEW STORY'}</span><h2>{editingPost ? 'Edit your post' : 'Create a post'}</h2></div><button className="close-btn" onClick={closeModal}><X size={19}/></button></div><form onSubmit={handleSubmit}><label htmlFor="title">Post title</label><input id="title" maxLength="100" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. 7 lessons from my first product launch"/><label htmlFor="body">Post content</label><textarea id="body" required rows="5" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Share a useful idea, practical insight, or experience..."/><div className="modal-actions"><button type="button" className="secondary-btn" onClick={closeModal}>Cancel</button><button type="submit" className="primary-btn" disabled={saving}>{saving ? <><LoaderCircle size={16} className="spin"/> Saving...</> : <><Send size={16}/>{editingPost ? 'Save changes' : 'Publish post'}</>}</button></div></form></div></div>}
     </div>
   );
