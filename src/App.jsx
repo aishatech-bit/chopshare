@@ -1,7 +1,37 @@
 import { useEffect, useState } from 'react';
-import { Plus, Search, RefreshCw, Pencil, Trash2, X, Send, Code2, CheckCircle2, AlertCircle, LoaderCircle } from 'lucide-react';
+import { Plus, Search, RefreshCw, Pencil, Trash2, X, Send, Code2, CheckCircle2, AlertCircle, LoaderCircle, ArrowRight, Sparkles, Clock3 } from 'lucide-react';
 
 const API_URL = 'https://jsonplaceholder.typicode.com/posts';
+
+const FEATURED_POSTS = [
+  {
+    title: 'Building better habits for a focused workday',
+    body: 'Small routines can make a meaningful difference. Start with one protected hour for deep work, group similar tasks together, and end the day by writing down the next clear action.',
+    category: 'Productivity',
+  },
+  {
+    title: 'A practical guide to thoughtful remote collaboration',
+    body: 'Good remote teams communicate with context, document decisions, and give people the time to do focused work. Simple operating agreements help everyone stay aligned without constant meetings.',
+    category: 'Teamwork',
+  },
+  {
+    title: 'What great user experiences have in common',
+    body: 'The strongest products feel clear, fast, and forgiving. Every useful interaction should tell people what happened, what comes next, and how to recover when something goes wrong.',
+    category: 'Design',
+  },
+  {
+    title: 'Turning an idea into a useful first version',
+    body: 'The quickest path to a useful product is to define the core problem, test the smallest valuable solution, and learn from real people before investing in features that may not matter.',
+    category: 'Product',
+  },
+  {
+    title: 'Five ways to make your writing more engaging',
+    body: 'Write for a specific reader, lead with the point, use concrete examples, remove unnecessary words, and finish with a clear takeaway. Strong writing builds trust by making ideas easy to understand.',
+    category: 'Writing',
+  },
+];
+
+const CATEGORY_COLORS = ['sage', 'blue', 'amber', 'violet', 'rose'];
 
 export default function App() {
   const [posts, setPosts] = useState([]);
@@ -22,7 +52,13 @@ export default function App() {
       const response = await fetch(`${API_URL}?_limit=5`);
       if (!response.ok) throw new Error('Unable to fetch posts. Please try again.');
       const data = await response.json();
-      setPosts(data);
+      setPosts(data.map((post, index) => ({
+        ...post,
+        title: FEATURED_POSTS[index]?.title || post.title,
+        body: FEATURED_POSTS[index]?.body || post.body,
+        category: FEATURED_POSTS[index]?.category || 'Community',
+        readTime: 3 + (index % 4),
+      })));
     } catch (err) { setError(err.message || 'Something went wrong.'); }
     finally { setLoading(false); }
   };
@@ -46,7 +82,12 @@ export default function App() {
     });
     if (!response.ok) throw new Error('Could not create post.');
     const created = await response.json();
-    setPosts(current => [{ ...created, id: Date.now() }, ...current]);
+    setPosts(current => [{
+      ...created,
+      id: Date.now(),
+      category: 'Community',
+      readTime: Math.max(2, Math.ceil(form.body.trim().split(/\s+/).length / 200)),
+    }, ...current]);
     setNotice('Your post was created successfully.');
   };
 
@@ -91,32 +132,72 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <header className="topbar"><a className="brand" href="#top"><span className="brand-mark"><Code2 size={20}/></span>post<span>hub</span></a><div className="top-tag">REACT API PROJECT <span className="live-dot"/> LIVE DEMO</div></header>
+      <header className="topbar">
+        <a className="brand" href="#top"><span className="brand-mark"><Code2 size={20}/></span>post<span>hub</span></a>
+        <nav className="main-nav" aria-label="Main navigation">
+          <a className="active" href="#posts">Posts</a>
+          <a href="#methods">API methods</a>
+        </nav>
+        <button className="nav-create" onClick={openCreate}><Plus size={16}/> New post</button>
+      </header>
       <main id="top" className="container">
         <section className="hero">
-          <div className="eyebrow"><span/> API MANAGEMENT DASHBOARD</div>
-          <h1>Manage your <em>posts.</em></h1>
-          <p className="hero-copy">A simple CRUD application built with React and JSONPlaceholder. Create, read, update and delete posts in one place.</p>
-          <div className="hero-actions"><button className="primary-btn" onClick={openCreate}><Plus size={18}/> Create a post</button><button className="secondary-btn" onClick={fetchPosts} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Refresh posts</button></div>
+          <div className="hero-content">
+            <div className="eyebrow"><span/> Community publishing workspace</div>
+            <h1>Ideas worth <em>sharing.</em></h1>
+            <p className="hero-copy">Create thoughtful posts, refine your stories, and keep your publishing workspace organized.</p>
+            <div className="hero-actions"><button className="primary-btn" onClick={openCreate}><Plus size={18}/> Create a post</button><button className="secondary-btn" onClick={fetchPosts} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Refresh</button></div>
+          </div>
+          <aside className="hero-summary">
+            <div className="summary-icon"><Sparkles size={20}/></div>
+            <span>Workspace overview</span>
+            <strong>{posts.length} published posts</strong>
+            <div className="summary-status"><span className="live-dot"/> API connected</div>
+          </aside>
         </section>
 
-        <section className="method-panel">
-          <div className="panel-heading"><div><span className="section-kicker">HOW IT WORKS</span><h2>HTTP methods</h2></div><span className="api-label">JSONPLACEHOLDER API</span></div>
+        <section className="method-panel" id="methods">
+          <div className="panel-heading"><div><span className="section-kicker">WORKSPACE ACTIVITY</span><h2>API methods</h2></div><span className="api-label"><span className="live-dot"/> Live connection</span></div>
           <div className="method-grid">
             {[['GET','Read','Retrieve posts from the API.'],['POST','Create','Send a new post to the API.'],['PUT','Update','Edit an existing post.'],['DELETE','Remove','Delete a post by its ID.']].map(([method, action, description]) => <div className={`method-card ${activeMethod === method ? 'selected' : ''}`} key={method}><span className={`method-pill ${method.toLowerCase()}`}>{method}</span><div><strong>{action}</strong><p>{description}</p></div></div>)}
           </div>
         </section>
 
-        <section className="posts-section">
-          <div className="posts-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>Recent posts <span className="count">{posts.length}</span></h2></div><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search posts..." aria-label="Search posts"/></div></div>
+        <section className="posts-section" id="posts">
+          <div className="posts-heading"><div><span className="section-kicker">YOUR CONTENT</span><h2>Recent stories <span className="count">{posts.length}</span></h2></div><div className="search-box"><Search size={17}/><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your posts..." aria-label="Search posts"/></div></div>
           {notice && <div className="notice"><CheckCircle2 size={17}/>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
           {error && <div className="error-banner"><AlertCircle size={17}/>{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
-          {loading ? <div className="state-box"><LoaderCircle className="spin" size={28}/><p>Loading posts from JSONPlaceholder...</p></div> : filteredPosts.length === 0 ? <div className="state-box"><Search size={26}/><p>No posts found. Try another search or create a post.</p></div> : <div className="post-grid">{filteredPosts.map((post, index) => <article className="post-card" key={post.id}><div className="post-card-top"><span className="post-number">POST / {String(index + 1).padStart(2, '0')}</span><span className="post-id">ID: {post.id}</span></div><h3>{post.title}</h3><p>{post.body}</p><div className="post-footer"><span className="user-label">USER {post.userId || 1}</span><div className="post-actions"><button className="icon-btn edit" onClick={() => openEdit(post)} aria-label="Edit post"><Pencil size={16}/></button><button className="icon-btn delete" onClick={() => deletePost(post)} aria-label="Delete post"><Trash2 size={16}/></button></div></div></article>)}</div>}
+          {loading ? (
+            <div className="state-box"><LoaderCircle className="spin" size={28}/><p>Loading your stories...</p></div>
+          ) : filteredPosts.length === 0 ? (
+            <div className="state-box"><Search size={26}/><p>No stories found. Try another search or create a post.</p></div>
+          ) : (
+            <div className="post-grid">
+              {filteredPosts.map((post, index) => (
+                <article className="post-card" key={post.id}>
+                  <div className="post-card-top">
+                    <span className={`category-tag ${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}`}>{post.category || 'Community'}</span>
+                    <span className="post-id">#{String(post.id).padStart(3, '0')}</span>
+                  </div>
+                  <h3>{post.title}</h3>
+                  <p>{post.body}</p>
+                  <div className="post-footer">
+                    <span className="read-time"><Clock3 size={14}/> {post.readTime || 4} min read</span>
+                    <div className="post-actions">
+                      <button className="icon-btn edit" onClick={() => openEdit(post)} aria-label={`Edit ${post.title}`}><Pencil size={15}/></button>
+                      <button className="icon-btn delete" onClick={() => deletePost(post)} aria-label={`Delete ${post.title}`}><Trash2 size={15}/></button>
+                      <button className="read-btn" onClick={() => openEdit(post)}>Read <ArrowRight size={14}/></button>
+                    </div>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
-        <footer><div className="footer-brand">post<span>hub</span></div><p>Built with React · Vite · JSONPlaceholder</p><a href="https://jsonplaceholder.typicode.com/" target="_blank" rel="noreferrer">Explore API ↗</a></footer>
+        <footer><div className="footer-brand">post<span>hub</span></div><p>React publishing workspace · API connected</p><a href="https://jsonplaceholder.typicode.com/" target="_blank" rel="noreferrer">API documentation ↗</a></footer>
       </main>
 
-      {modalOpen && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeModal(); }}><div className="modal"><div className="modal-head"><div><span className="section-kicker">{editingPost ? 'PUT REQUEST' : 'POST REQUEST'}</span><h2>{editingPost ? 'Edit post' : 'Create a post'}</h2></div><button className="close-btn" onClick={closeModal}><X size={19}/></button></div><form onSubmit={handleSubmit}><label htmlFor="title">Post title</label><input id="title" maxLength="100" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Enter a clear title"/><label htmlFor="body">Post content</label><textarea id="body" required rows="5" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Write something..."/><div className="modal-actions"><button type="button" className="secondary-btn" onClick={closeModal}>Cancel</button><button type="submit" className="primary-btn" disabled={saving}>{saving ? <><LoaderCircle size={16} className="spin"/> Saving...</> : <><Send size={16}/>{editingPost ? 'Save changes' : 'Publish post'}</>}</button></div></form></div></div>}
+      {modalOpen && <div className="modal-backdrop" onMouseDown={e => { if (e.target === e.currentTarget) closeModal(); }}><div className="modal"><div className="modal-head"><div><span className="section-kicker">{editingPost ? 'UPDATE STORY' : 'NEW STORY'}</span><h2>{editingPost ? 'Edit your post' : 'Create a post'}</h2></div><button className="close-btn" onClick={closeModal}><X size={19}/></button></div><form onSubmit={handleSubmit}><label htmlFor="title">Post title</label><input id="title" maxLength="100" required value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="e.g. 7 lessons from my first product launch"/><label htmlFor="body">Post content</label><textarea id="body" required rows="5" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} placeholder="Share a useful idea, practical insight, or experience..."/><div className="modal-actions"><button type="button" className="secondary-btn" onClick={closeModal}>Cancel</button><button type="submit" className="primary-btn" disabled={saving}>{saving ? <><LoaderCircle size={16} className="spin"/> Saving...</> : <><Send size={16}/>{editingPost ? 'Save changes' : 'Publish post'}</>}</button></div></form></div></div>}
     </div>
   );
 }
