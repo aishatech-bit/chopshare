@@ -155,16 +155,33 @@ export default function App() {
       <main id="top" className="container">
         <section className="hero">
           <div className="hero-content">
-            <div className="eyebrow"><span/> Community publishing workspace</div>
+            <div className="eyebrow"><span/> The independent publishing desk</div>
             <h1>Ideas worth <em>sharing.</em></h1>
-            <p className="hero-copy">Create thoughtful posts, refine your stories, and keep your publishing workspace organized.</p>
-            <div className="hero-actions"><button className="primary-btn" onClick={openCreate}><Plus size={18}/> Create a post</button><button className="secondary-btn" onClick={fetchPosts} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Refresh</button></div>
+            <p className="hero-copy">A home for the notes, lessons, and bright ideas you want to put into the world.</p>
+            <div className="hero-actions"><button className="primary-btn" onClick={openCreate}><Plus size={18}/> Write a story</button><button className="secondary-btn" onClick={fetchPosts} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''}/> Refresh feed</button></div>
+            <div className="hero-note"><Sparkles size={15}/> Make something worth someone’s time.</div>
           </div>
-          <aside className="hero-summary">
-            <div className="summary-icon"><Sparkles size={20}/></div>
-            <span>Workspace overview</span>
-            <strong>{posts.length} published posts</strong>
-            <div className={`summary-status ${error ? 'offline' : ''}`}><span className="live-dot"/>{connectionStatus}</div>
+          <aside className={`featured-card ${loading ? 'is-loading' : ''}`}>
+            <div className="featured-art" aria-hidden="true">
+              <span className="art-sun"/>
+              <span className="art-orbit"/>
+              <span className="art-word">FIELD<br/>NOTES</span>
+              <span className="art-label">POSTHUB · JOURNAL</span>
+            </div>
+            {posts[0] ? (
+              <div className="featured-copy">
+                <div className="featured-eyebrow"><span>{posts[0].category || 'Community'}</span><span>EDITOR’S PICK</span></div>
+                <h2>{posts[0].title}</h2>
+                <button className="featured-link" onClick={() => openArticle(posts[0])}>Open featured story <ArrowRight size={15}/></button>
+              </div>
+            ) : (
+              <div className="featured-copy">
+                <div className="featured-eyebrow"><span>THE JOURNAL</span><span>{loading ? 'UPDATING' : 'READY'}</span></div>
+                <h2>{loading ? 'Finding your next good read…' : 'Your next story starts here.'}</h2>
+                {!loading && <button className="featured-link" onClick={openCreate}>Write the first story <ArrowRight size={15}/></button>}
+              </div>
+            )}
+            <div className={`featured-status ${error ? 'offline' : ''}`}><span className="live-dot"/>{connectionStatus}<span className="status-divider"/> {posts.length} stories</div>
           </aside>
         </section>
 
@@ -198,7 +215,7 @@ export default function App() {
           ) : (
             <div className="post-grid">
               {filteredPosts.map((post, index) => (
-                <article className="post-card" key={post.id}>
+                <article className="post-card" key={post.id} style={{ animationDelay: `${Math.min(index, 6) * 70}ms` }}>
                   <div className="post-card-top">
                     <span className={`category-tag ${CATEGORY_COLORS[index % CATEGORY_COLORS.length]}`}>{post.category || 'Community'}</span>
                     <span className="post-id">#{String(post.id).padStart(3, '0')}</span>
